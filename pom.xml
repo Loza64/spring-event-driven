@@ -122,9 +122,7 @@
         <artifactId>spring-dotenv</artifactId>
         <version>4.0.0</version>
     </dependency>
-	</dependencies>
-
-  <!--event driven libs-->
+      <!--event driven libs-->
   <dependency>
   <groupId>org.springframework.boot</groupId>
   <artifactId>spring-boot-starter-websocket</artifactId>
@@ -133,6 +131,7 @@
   <groupId>org.springframework.kafka</groupId>
   <artifactId>spring-kafka</artifactId>
 </dependency>
+	</dependencies>
 
 	<build>
 		<plugins>
