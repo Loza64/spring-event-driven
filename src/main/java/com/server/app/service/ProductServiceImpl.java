@@ -1,6 +1,6 @@
 package com.server.app.service;
 
-import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +25,7 @@ public class ProductServiceImpl {
   private final ProductRepository productRepository;
   private final CategoryRepository categoryRepository;
   private final ProductMapper productMapper;
-  private final KafkaTemplate<String, ProductEventDto> kafkaTemplate;
+  private final RabbitTemplate rabbitTemplate;
 
   @Transactional
   public ProductResponseDto create(ProductCreateDto dto) {
@@ -37,7 +37,7 @@ public class ProductServiceImpl {
     Product saved = productRepository.save(product);
     ProductResponseDto response = productMapper.toResponse(saved);
 
-    kafkaTemplate.send(TOPIC, saved.getId().toString(), new ProductEventDto("CREATED", response));
+    rabbitTemplate.convertAndSend(TOPIC, saved.getId().toString(), new ProductEventDto("CREATED", response));
 
     return response;
   }
@@ -57,7 +57,7 @@ public class ProductServiceImpl {
     Product saved = productRepository.save(product);
     ProductResponseDto response = productMapper.toResponse(saved);
 
-    kafkaTemplate.send(TOPIC, saved.getId().toString(),
+    rabbitTemplate.convertAndSend(TOPIC, saved.getId().toString(),
         new ProductEventDto("UPDATED", response));
 
     return response;
@@ -78,7 +78,7 @@ public class ProductServiceImpl {
     ProductResponseDto response = productMapper.toResponse(product);
     productRepository.delete(product);
 
-    kafkaTemplate.send(TOPIC, id.toString(),
+    rabbitTemplate.convertAndSend(TOPIC, id.toString(),
         new ProductEventDto("DELETED", response));
   }
 }

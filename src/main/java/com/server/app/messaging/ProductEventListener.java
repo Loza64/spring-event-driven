@@ -1,9 +1,10 @@
 package com.server.app.messaging;
 
-import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Component;
 
+import com.server.app.config.RabbitMQConfig;
 import com.server.app.domain.dto.product.ProductEventDto;
 
 import lombok.RequiredArgsConstructor;
@@ -16,9 +17,9 @@ public class ProductEventListener {
 
   private final SimpMessagingTemplate messagingTemplate;
 
-  @KafkaListener(topics = "product-events", groupId = "product-ws-gateway")
+  @RabbitListener(queues = RabbitMQConfig.PRODUCTO_EVENTS_QUEUE)
   public void onProductEvent(ProductEventDto event) {
-    log.info("Evento Kafka recibido: {} -> producto {}", event.action(), event.product().id());
+    log.info("Evento RabbitMQ recibido: {} -> producto {}", event.action(), event.product().id());
     messagingTemplate.convertAndSend("/topic/products", event);
     messagingTemplate.convertAndSend("/topic/products/" + event.product().id(), event.product());
   }

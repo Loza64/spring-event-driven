@@ -2,9 +2,9 @@ package com.server.app.service;
 
 import java.time.LocalDateTime;
 
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,7 +39,7 @@ public class UserServiceImpl implements IBaseService<Long, UserCreateDto, UserUp
   private final PaginationMapper paginationMapper;
   private final RoleRepository roleRepository;
   private final PasswordEncoder encoder;
-  private final KafkaTemplate<String, UserSessionEventDto> kafkaTemplate;
+  private final RabbitTemplate rabbitTemplate;
 
   @Override
   @Transactional
@@ -81,7 +81,7 @@ public class UserServiceImpl implements IBaseService<Long, UserCreateDto, UserUp
     User saved = repository.save(user);
 
     if (roleChanged) {
-      kafkaTemplate.send(TOPIC, saved.getId().toString(),
+      rabbitTemplate.convertAndSend(TOPIC, saved.getId().toString(),
           new UserSessionEventDto(saved.getId(), "ROLE_CHANGED", "Tu rol ha cambiado, tu sesión se actualizará"));
     }
 
@@ -142,7 +142,7 @@ public class UserServiceImpl implements IBaseService<Long, UserCreateDto, UserUp
     user.setBlocked(true);
     User saved = repository.save(user);
 
-    kafkaTemplate.send(TOPIC, saved.getId().toString(),
+    rabbitTemplate.convertAndSend(TOPIC, saved.getId().toString(),
         new UserSessionEventDto(saved.getId(), "BLOCKED", "Tu cuenta ha sido bloqueada"));
 
     return userMapper.toResponseDto(saved);

@@ -28,5 +28,30 @@
     "name": "security.super-admin.password",
     "type": "java.lang.String",
     "description": "A description for 'security.super-admin.password'"
+  },
+  {
+    "name": "rabbitmq.stomp.host",
+    "type": "java.lang.String",
+    "description": "A description for 'rabbitmq.stomp.host'"
+  },
+  {
+    "name": "rabbitmq.stomp.port",
+    "type": "java.lang.String",
+    "description": "A description for 'rabbitmq.stomp.port'"
+  },
+  {
+    "name": "rabbitmq.stomp.port",
+    "type": "java.lang.String",
+    "description": "A description for 'rabbitmq.stomp.port'"
+  },
+  {
+    "name": "rabbitmq.user",
+    "type": "java.lang.String",
+    "description": "A description for 'rabbitmq.user'"
+  },
+  {
+    "name": "rabbitmq.pass",
+    "type": "java.lang.String",
+    "description": "A description for 'rabbitmq.pass'"
   }
 ]}
