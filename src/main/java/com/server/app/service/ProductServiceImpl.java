@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.server.app.common.exceptions.NotFoundException;
+import com.server.app.config.RabbitMQConfig;
 import com.server.app.domain.dto.product.ProductCreateDto;
 import com.server.app.domain.dto.product.ProductEventDto;
 import com.server.app.domain.dto.product.ProductResponseDto;
@@ -20,8 +21,6 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ProductServiceImpl {
 
-  private static final String TOPIC = "product-events";
-
   private final ProductRepository productRepository;
   private final CategoryRepository categoryRepository;
   private final ProductMapper productMapper;
@@ -36,8 +35,7 @@ public class ProductServiceImpl {
 
     Product saved = productRepository.save(product);
     ProductResponseDto response = productMapper.toResponse(saved);
-
-    rabbitTemplate.convertAndSend(TOPIC, saved.getId().toString(), new ProductEventDto("CREATED", response));
+    rabbitTemplate.convertAndSend(RabbitMQConfig.PRODUCTO_EVENTS_QUEUE, new ProductEventDto("CREATED", response));
 
     return response;
   }
@@ -57,7 +55,7 @@ public class ProductServiceImpl {
     Product saved = productRepository.save(product);
     ProductResponseDto response = productMapper.toResponse(saved);
 
-    rabbitTemplate.convertAndSend(TOPIC, saved.getId().toString(),
+    rabbitTemplate.convertAndSend(RabbitMQConfig.PRODUCTO_EVENTS_QUEUE,
         new ProductEventDto("UPDATED", response));
 
     return response;
@@ -78,7 +76,7 @@ public class ProductServiceImpl {
     ProductResponseDto response = productMapper.toResponse(product);
     productRepository.delete(product);
 
-    rabbitTemplate.convertAndSend(TOPIC, id.toString(),
+    rabbitTemplate.convertAndSend(RabbitMQConfig.PRODUCTO_EVENTS_QUEUE,
         new ProductEventDto("DELETED", response));
   }
 }

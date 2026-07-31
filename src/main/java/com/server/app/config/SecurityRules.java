@@ -19,11 +19,13 @@ public class SecurityRules {
       "/error",
       "/swagger-ui.html",
       "/docs.html",
-      "/actuator/health");
+      "/actuator/health",
+      "/ws");
 
   public static final List<String> IGNORED_PREFIXES = List.of(
       "/v3/api-docs",
-      "/swagger-ui/");
+      "/swagger-ui/",
+      "/ws");
 
   public static boolean isPublic(String method, String path) {
     return PUBLIC.containsKey(method) && PUBLIC.get(method).contains(path);

@@ -21,6 +21,6 @@ public class ProductEventListener {
   public void onProductEvent(ProductEventDto event) {
     log.info("Evento RabbitMQ recibido: {} -> producto {}", event.action(), event.product().id());
     messagingTemplate.convertAndSend("/topic/products", event);
-    messagingTemplate.convertAndSend("/topic/products/" + event.product().id(), event.product());
+    messagingTemplate.convertAndSend("/topic/products." + event.product().id(), event.product());
   }
 }

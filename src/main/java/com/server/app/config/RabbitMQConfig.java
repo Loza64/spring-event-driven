@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class RabbitMQConfig {
 
-  public static final String PRODUCTO_EVENTS_QUEUE = "producto-events";
+  public static final String PRODUCTO_EVENTS_QUEUE = "product-events";
   public static final String USER_SESSION_EVENTS_QUEUE = "user-session-events";
 
   @Bean
