@@ -4,14 +4,17 @@ import java.time.LocalDateTime;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.server.app.common.constants.RoleNames;
 import com.server.app.common.exceptions.ConfictException;
 import com.server.app.common.exceptions.NotFoundException;
 import com.server.app.common.pagination.PaginationMapper;
 import com.server.app.common.pagination.PaginationResponse;
+import com.server.app.domain.dto.session.UserSessionEventDto;
 import com.server.app.domain.dto.user.UserCreateDto;
 import com.server.app.domain.dto.user.UserResponseDto;
 import com.server.app.domain.dto.user.UserUpdateDto;
@@ -22,25 +25,25 @@ import com.server.app.repository.UserRepository;
 import com.server.app.repository.specification.UserSpecifications;
 import com.server.app.service.base.IBaseService;
 
-import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
 public class UserServiceImpl implements IBaseService<Long, UserCreateDto, UserUpdateDto, UserResponseDto> {
 
+  private static final String TOPIC = "user-session-events";
+  private static final String SUPER_ADMIN = RoleNames.SUPER_ADMIN;
+
   private final UserRepository repository;
   private final UserMapper userMapper;
   private final PaginationMapper paginationMapper;
   private final RoleRepository roleRepository;
   private final PasswordEncoder encoder;
-
-  private static final String SUPER_ADMIN = RoleNames.SUPER_ADMIN;
+  private final KafkaTemplate<String, UserSessionEventDto> kafkaTemplate;
 
   @Override
   @Transactional
   public UserResponseDto create(UserCreateDto dto) {
-
     if (repository.existsByEmail(dto.email())) {
       throw new ConfictException("El email ya está registrado");
     }
@@ -65,13 +68,24 @@ public class UserServiceImpl implements IBaseService<Long, UserCreateDto, UserUp
       throw new ConfictException("El usuario super admin no se puede modificar");
     }
 
+    boolean roleChanged = dto.role() != null && dto.role().getId() != null
+        && !dto.role().getId().equals(user.getRole().getId());
+
     userMapper.updateEntity(dto, user);
 
     if (dto.role() != null && dto.role().getId() != null) {
       user.setRole(roleRepository.findById(dto.role().getId())
           .orElseThrow(() -> new NotFoundException("Rol no encontrado con ID: " + dto.role().getId())));
     }
-    return userMapper.toResponseDto(repository.save(user));
+
+    User saved = repository.save(user);
+
+    if (roleChanged) {
+      kafkaTemplate.send(TOPIC, saved.getId().toString(),
+          new UserSessionEventDto(saved.getId(), "ROLE_CHANGED", "Tu rol ha cambiado, tu sesión se actualizará"));
+    }
+
+    return userMapper.toResponseDto(saved);
   }
 
   @Override
@@ -91,7 +105,6 @@ public class UserServiceImpl implements IBaseService<Long, UserCreateDto, UserUp
     if (user.getRole().getName().equals(SUPER_ADMIN)) {
       throw new ConfictException("El usuario super admin no se puede eliminar");
     }
-
     if (user.getDeletedAt() != null) {
       throw new ConfictException("El usuario ya se encuentra eliminado");
     }
@@ -109,13 +122,39 @@ public class UserServiceImpl implements IBaseService<Long, UserCreateDto, UserUp
     if (user.getRole().getName().equals(SUPER_ADMIN)) {
       throw new ConfictException("El usuario super admin no se puede ser eliminado");
     }
-
     if (user.getDeletedAt() == null) {
       throw new ConfictException("El usuario no está eliminado, no se puede restaurar");
     }
 
     user.setDeletedAt(null);
     repository.save(user);
+  }
+
+  @Transactional
+  public UserResponseDto block(Long id) {
+    User user = repository.findById(id)
+        .orElseThrow(() -> new NotFoundException("Usuario no encontrado con ID: " + id));
+
+    if (user.getRole().getName().equals(SUPER_ADMIN)) {
+      throw new ConfictException("No se puede bloquear al SUPER_ADMIN");
+    }
+
+    user.setBlocked(true);
+    User saved = repository.save(user);
+
+    kafkaTemplate.send(TOPIC, saved.getId().toString(),
+        new UserSessionEventDto(saved.getId(), "BLOCKED", "Tu cuenta ha sido bloqueada"));
+
+    return userMapper.toResponseDto(saved);
+  }
+
+  @Transactional
+  public UserResponseDto unblock(Long id) {
+    User user = repository.findById(id)
+        .orElseThrow(() -> new NotFoundException("Usuario no encontrado con ID: " + id));
+
+    user.setBlocked(false);
+    return userMapper.toResponseDto(repository.save(user));
   }
 
   @Transactional(readOnly = true)

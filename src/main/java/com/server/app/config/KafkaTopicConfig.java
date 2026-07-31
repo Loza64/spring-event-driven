@@ -15,4 +15,12 @@ public class KafkaTopicConfig {
         .replicas(1)
         .build();
   }
+
+  @Bean
+  public NewTopic userSessionEventsTopic() {
+    return TopicBuilder.name("user-session-events")
+        .partitions(3)
+        .replicas(1)
+        .build();
+  }
 }
